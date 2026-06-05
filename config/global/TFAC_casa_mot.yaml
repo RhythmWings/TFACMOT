@@ -1,0 +1,142 @@
+# dataset info
+#dataset_path: "L:/data/kitti/tracking/testing"
+RGB_path: ""
+dataset_path: "data/tracking/training"
+detections_path: "data/casa/training"
+save_path: 'evaluation/results/sha_key/data'
+
+# val [1,6,8,10,12,13,14,15,16,18,19]
+# trainval [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+# test [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+tracking_seqs: [1,6,8,10,12,13,14,15,16,18,19]
+
+# tracking type
+tracking_type: "Car"
+
+# motion model selection
+# "ca": Constant Acceleration (linear KF, 13-dim state: [x,y,z,vx,vy,vz,ax,ay,az,w,h,l,yaw])
+# "ctra": Constant Turn Rate and Acceleration (nonlinear KF, 10-dim state: [x,y,z,w,h,l,v,a,theta,omega])
+motion_model: "ctra"  # "ca" or "ctra"
+
+# KF parameters (CA model)
+state_func_covariance: 100
+measure_func_covariance: 0.001
+prediction_score_decay: 0.01 #0.01
+LiDAR_scanning_frequency: 10
+
+# max prediction number of state function (baseline)
+max_prediction_num: 20 #20
+max_prediction_num_for_new_object: 4 #4
+
+# detection score threshold (raw detector score)
+input_score: -2 #0 means SF=0.5
+init_score: 0 #CTRAval: 0.4, CA: -0.5, CTRAtest: -0.5
+update_score: 0 #CTRAval: 0.3, CA: -0.5, CTRAtest: -0.5
+post_score: 1.8 #1.8
+
+# preprocessing options
+# SF_threshold uses sigmoid-normalized score in dataset/TFAC_kitti_dataset.py
+SF_threshold: 0.6 #0.6
+NMS_threshold: -0.5
+IF_USE_NMS: False
+
+# appearance options
+# True: enable ResNet50 feature extraction + first-stage appearance gating + feature fusion bank
+# False: do NOT load images, do NOT extract features, and do NOT apply appearance gating (pure geometry association)
+enable_appearance: True
+
+# appearance features
+# Appearance similarity threshold for first stage matching (if similarity < threshold, match is rejected)
+first_stage_appearance_threshold: 0.75 #0.75
+# fuse last N successful appearance features (weighted by score)
+appearance_fusion_window: 6 #6
+# If track misses more than this number of frames, reset cached appearances
+appearance_history_max_gap: 8
+# Feature dim of ResNet50 output
+appearance_feature_dim: 2048
+
+# GPU ID for ResNet50 feature extraction (use -1 for CPU, 0, 1, 2, ... for specific GPU)
+gpu_id: 0
+# Maximum batch size for ResNet50 feature extraction
+feature_extraction_batch_size: 24
+
+# costmap options
+IF_USE_DIOU: False
+
+# 3D size filtering (applied inside dataset/TFAC_kitti_dataset.py)
+# False: only SF filtering
+# True: SF filtering + 3D size filtering by min/max limits below
+use_car_filtered_dataset: True
+
+# 3D bounding box size limits (meters)
+min_car_length: 0.0
+min_car_width: 0.0
+min_car_height: 0.0
+max_car_length: 5.3 #CTRAval: 5.4
+max_car_width: 100
+max_car_height: 100
+
+# 3D bounding box ratio limits
+# 长宽比 l/w, 宽高比 w/h, 长高比 l/h
+min_car_length_width_ratio: 0
+max_car_length_width_ratio: 100
+min_car_width_height_ratio: 0
+max_car_width_height_ratio: 1.2 #CTRAval: 1.1
+min_car_length_height_ratio: 0
+max_car_length_height_ratio: 100
+
+# evaluation options
+# True: use analyse_run_kitti.py (with track analysis)
+# False: use run_kitti.py (normal evaluation)
+enable_analysis_evaluation: False
+analysis_sequences_with_matrices: [8]
+
+# tracking latency (s)
+# -1: global tracking
+# 0.->500: online or near online tracking
+latency: -1
+
+# dynamic lifespan trajectory management
+# "none": fixed lifespan (uses max_prediction_num)
+# "odltm": orientation-based dynamic lifespan + slow target compensation
+# "vdltm": velocity-based dynamic lifespan (no slow target compensation)
+odltm_mode: "none"  # "none", "odltm", or "vdltm"
+
+# multiply prediction_score for lifespan
+use_prediction_score_for_lifespan: True #CTRAval: True
+
+# ODLTM parameters (only used when odltm_mode is "odltm")
+lifespan_range_min: 0.8 #CTRAval: 0.2
+lifespan_range_max: 1 #CTRAval: 0.8
+# "linear" or "cosine"
+lifespan_mapping_type: "linear"
+# slow target compensation
+slow_target_speed_threshold: 1.0
+slow_target_compensation_factor: 4 #CTRAval: 4
+
+# ODLTM forward fast-target penalty (applies only when odltm_mode is "odltm")
+# If speed > threshold AND |yaw| within angle threshold, apply a multiplicative penalty (<1) to max_pred_num.
+odltm_forward_fast_speed_threshold: 50
+odltm_forward_fast_angle_threshold_deg: 75.0
+odltm_forward_fast_penalty_factor: 1
+
+# VDLTM parameters (only used when odltm_mode is "vdltm")
+vdltm_lifespan_range_min: 0.4
+vdltm_lifespan_range_max: 1
+vdltm_base_speed: 0
+vdltm_cutoff_speed: 15.0
+vdltm_lifespan_mapping_type: "nonlinear"  # "linear" or "cosine"
+vdltm_lifespan_nonlinear_power: "3.0"
+# VDLTM slow target compensation
+vdltm_slow_target_speed_threshold: 1.0
+vdltm_slow_target_compensation_factor: 1
+
+# VDLTM forward-target compensation (separate mechanism)
+# A target is considered \"forward\" if its yaw angle w.r.t ego forward axis is within this threshold.
+vdltm_forward_target_angle_threshold_deg: 60.0
+# Compensation factor applied when angle is 0 deg (linearly decays to 1.0 at threshold).
+vdltm_forward_target_compensation_factor: 4
+
+
+
+
